@@ -21,10 +21,11 @@ KLineEditUrlDropEventFilter::~KLineEditUrlDropEventFilter() = default;
 
 bool KLineEditUrlDropEventFilter::eventFilter(QObject *object, QEvent *event)
 {
-    // Handle only drop events
-    if (event->type() != QEvent::Drop) {
+    // Without an accepted drag enter event, no drop event is sent
+    if (event->type() != QEvent::DragEnter && event->type() != QEvent::DragMove && event->type() != QEvent::Drop) {
         return false;
     }
+
     auto *dropEvent = static_cast<QDropEvent *>(event);
 
     // Handle only url drops, we check the MIME type for the standard or kde's urllist
@@ -34,15 +35,17 @@ bool KLineEditUrlDropEventFilter::eventFilter(QObject *object, QEvent *event)
         return false;
     }
 
-    // Our object should be a QLineEdit
+    // Our object should be an editable QLineEdit
     auto *line = qobject_cast<QLineEdit *>(object);
-    if (!line) {
+    if (!line || line->isReadOnly()) {
         return false;
     }
 
-    QString content = data->text();
-    line->setText(content);
-    line->setCursorPosition(content.length());
+    if (event->type() == QEvent::Drop) {
+        QString content = data->text();
+        line->setText(content);
+        line->setCursorPosition(content.length());
+    }
 
     event->accept();
     return true;
